@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { DatabaseBackup, Download, RotateCcw } from 'lucide-react'
-import { api, auth, API_BASE } from '../../lib/api.js'
+import { api } from '../../lib/api.js'
+import { isBrowserPreview } from '../../lib/browserRuntime.js'
 import { useApi } from '../../lib/useApi.js'
 import { usePrefs } from '../../lib/prefs.jsx'
 import { Card } from '../../components/Card.jsx'
@@ -26,8 +27,7 @@ export function SnapshotsCard() {
   async function download(name) {
     setBusy(name)
     try {
-      const r = await fetch(`${API_BASE}/backup/snapshots/${encodeURIComponent(name)}`, { headers: { Authorization: `Bearer ${auth.get()}` } })
-      if (!r.ok) throw new Error(`${r.status}`)
+      const r = await api.file(`/backup/snapshots/${encodeURIComponent(name)}`)
       const url = URL.createObjectURL(await r.blob())
       const a = document.createElement('a'); a.href = url; a.download = name; a.click()
       setTimeout(() => URL.revokeObjectURL(url), 2000)
@@ -50,7 +50,7 @@ export function SnapshotsCard() {
         <span className="inline-flex items-center gap-2 text-caption font-medium uppercase tracking-wide text-ink-450"><DatabaseBackup size={15} />{t('Full snapshots')}</span>
         <Button size="sm" icon={DatabaseBackup} onClick={take} disabled={!!busy}>{busy === 'take' ? t('Saving…') : t('Take snapshot now')}</Button>
       </div>
-      <p className="mb-3 text-sm text-ink-450">{t('A complete copy of every record, setting and attached file. One is taken automatically each day; the last 14 are kept.')}</p>
+      <p className="mb-3 text-sm text-ink-450">{t(isBrowserPreview ? 'Create a copy of the test records, settings and files.' : 'A complete copy of every record, setting and attached file. One is taken automatically each day; the last 14 are kept.')}</p>
       {msg && <Notice tone={msg.tone} className="mb-3">{msg.text}</Notice>}
       {list.loading ? <Spinner /> : !rows.length ? <div className="text-sm text-ink-450">{t('No snapshots yet.')}</div> : (
         <ul className="max-h-72 overflow-y-auto rounded-control border border-line">

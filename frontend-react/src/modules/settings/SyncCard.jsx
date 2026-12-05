@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, ChevronRight, RefreshCw, Unplug, Link2, Trash2 } from 'lucide-react'
 import { api } from '../../lib/api.js'
+import { isBrowserPreview } from '../../lib/browserRuntime.js'
 import { useApi } from '../../lib/useApi.js'
 import { usePrefs } from '../../lib/prefs.jsx'
 import { useCurrentUser } from '../../lib/user.jsx'
@@ -34,7 +35,7 @@ function Row({ label, children }) {
 export function SyncCard() {
   const { t } = usePrefs()
   const { isAdmin } = useCurrentUser()
-  const status = useApi('/sync/status', { interval: 30000 })
+  const status = useApi(isBrowserPreview ? null : '/sync/status', { interval: 30000 })
   const s = status.data
 
   return (
@@ -42,7 +43,8 @@ export function SyncCard() {
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <span className="inline-flex items-center gap-2 text-caption font-medium uppercase tracking-wide text-ink-450"><RefreshCw size={15} />{t('Online sync')}</span>
       </div>
-      {status.error && !s ? <Notice tone="error">{status.error.message}</Notice>
+      {isBrowserPreview ? <Notice>{t('Cloud sync is not available in this test build.')}</Notice>
+        : status.error && !s ? <Notice tone="error">{status.error.message}</Notice>
         : !s ? <Spinner />
         : s.mode === 'cloud' ? <CloudPanel s={s} isAdmin={isAdmin} reload={status.reload} />
         : s.linked ? <LinkedPanel s={s} isAdmin={isAdmin} reload={status.reload} />

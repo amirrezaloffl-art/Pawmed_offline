@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Download, FileText, Image as ImageIcon, Paperclip, Pencil, Trash2, Upload } from 'lucide-react'
-import { api, auth, API_BASE } from '../../lib/api.js'
+import { api } from '../../lib/api.js'
 import { useApi } from '../../lib/useApi.js'
 import { usePrefs } from '../../lib/prefs.jsx'
 import { Card } from '../../components/Card.jsx'
@@ -25,8 +25,8 @@ export function useBlobUrl(id, enabled = true) {
     if (!id || !enabled) return undefined
     let alive = true
     let made = null
-    fetch(`${API_BASE}/attachments/${id}/file`, { headers: { Authorization: `Bearer ${auth.get()}` } })
-      .then((r) => (r.ok ? r.blob() : null))
+    api.file(`/attachments/${id}/file`)
+      .then((r) => r.blob())
       .then((b) => { if (b && alive) { made = URL.createObjectURL(b); setUrl(made) } })
       .catch(() => {})
     return () => { alive = false; if (made) URL.revokeObjectURL(made) }

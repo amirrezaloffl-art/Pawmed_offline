@@ -1,9 +1,10 @@
 // The one place the API is reached. Same-origin `/api` (Vite proxies to FastAPI
 // in dev). Auth: PawMed's Bearer token stored in localStorage['pawmed_token'].
 import { getLang, translate } from './i18n.js'
+import { fetchInBrowser, isBrowserPreview } from './browserRuntime.js'
 
 export const API_BASE = import.meta.env.VITE_API_BASE || '/api'
-const TOKEN_KEY = 'pawmed_token'
+const TOKEN_KEY = isBrowserPreview ? `pawmed.browser.token:${import.meta.env.BASE_URL}` : 'pawmed_token'
 
 export const auth = {
   get: () => { try { return localStorage.getItem(TOKEN_KEY) || '' } catch { return '' } },
@@ -12,7 +13,7 @@ export const auth = {
 }
 
 // The device's working branch (multi-branch clinics), sent as X-Branch.
-const BRANCH_KEY = 'pawmed.branch'
+const BRANCH_KEY = isBrowserPreview ? `pawmed.browser.branch:${import.meta.env.BASE_URL}` : 'pawmed.branch'
 export const branchStore = {
   get: () => { try { return localStorage.getItem(BRANCH_KEY) || '' } catch { return '' } },
   set: (v) => { try { if (v) localStorage.setItem(BRANCH_KEY, v); else localStorage.removeItem(BRANCH_KEY) } catch { /* ignore */ } },
@@ -29,7 +30,7 @@ export class ApiError extends Error {
   constructor(message, status) { super(message); this.status = status }
 }
 
-async function req(path, { method = 'GET', body, headers = {}, signal } = {}) {
+async function req(path, { method = 'GET', body, headers = {}, signal, raw = false } = {}) {
   const token = auth.get()
   const opts = { method, headers: { ...headers }, signal }
   if (token) opts.headers.Authorization = 'Bearer ' + token
@@ -43,7 +44,8 @@ async function req(path, { method = 'GET', body, headers = {}, signal } = {}) {
     opts.headers['Content-Type'] = 'application/json'
     opts.body = JSON.stringify(body)
   }
-  const res = await fetch(API_BASE + path, opts)
+  const transport = isBrowserPreview ? fetchInBrowser : fetch
+  const res = await transport(API_BASE + path, opts)
   if (res.status === 401 && path !== '/auth/login') {
     auth.clear()
     window.dispatchEvent(new Event('pawmed:unauthorized'))
@@ -60,12 +62,14 @@ async function req(path, { method = 'GET', body, headers = {}, signal } = {}) {
     throw new ApiError(detail ? translate(getLang(), detail) : `${res.status} ${res.statusText}`, res.status)
   }
   if (res.status === 204) return null
+  if (raw) return res
   const ct = res.headers.get('content-type') || ''
   return ct.includes('application/json') ? res.json() : res
 }
 
 export const api = {
   get: (p, opts) => req(p, opts),
+  file: (p) => req(p, { raw: true }),
   post: (p, body) => req(p, { method: 'POST', body }),
   put: (p, body) => req(p, { method: 'PUT', body }),
   patch: (p, body) => req(p, { method: 'PATCH', body }),
