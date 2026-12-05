@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pet Shop — PawMed</title>
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#0b0f15" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+<link rel="stylesheet" href="pawmed-theme.css" />
+<script>
+  /* Match PawMed: default to the dark theme (still honours a saved choice). */
+  (function () {
+    try {
+      document.documentElement.setAttribute('data-theme', localStorage.getItem('appavet-theme') || 'dark');
+    } catch (e) {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+  })();
+</script>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">P</div>
+    <div>
+      <div class="brand-name">Pet Shop</div>
+      <div class="brand-sub">PawMed</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <a href="#/dashboard" data-route="dashboard"><span class="ico">▦</span> Dashboard</a>
+    <a href="#/orders"    data-route="orders"   ><span class="ico">▤</span> Orders</a>
+    <a href="#/calendar"  data-route="calendar" ><span class="ico">▥</span> Calendar</a>
+    <a href="#/profits"   data-route="profits"  ><span class="ico">▧</span> Profits</a>
+    <a href="#/expenses"  data-route="expenses" ><span class="ico">▨</span> Expenses</a>
+    <a href="#/reports"   data-route="reports"  ><span class="ico">▦</span> Reports</a>
+    <a href="#/catalog"   data-route="catalog"  ><span class="ico">◫</span> Catalog</a>
+    <a href="#/customers" data-route="customers"><span class="ico">◉</span> Contacts</a>
+    <a href="#/archive"   data-route="archive"  ><span class="ico">⌦</span> Archive</a>
+    <a href="#/settings"  data-route="settings" ><span class="ico">⚙</span> Settings</a>
+  </nav>
+  <div class="sidebar-foot">
+    <button id="newOrderBtn" class="btn primary block">+ New Order</button>
+    <button id="themeToggle" class="btn ghost block theme-toggle" type="button" aria-label="Toggle light / dark theme">🌙 Dark mode</button>
+    <div class="backup-status" id="backupStatus">Last backup: never</div>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="topbar">
+    <h1 id="pageTitle">Dashboard</h1>
+    <div class="topbar-actions" id="topbarActions"></div>
+  </header>
+  <section id="view" class="view"></section>
+</main>
+
+<!-- Order modal -->
+<div class="modal-backdrop hidden" id="orderModal">
+  <div class="modal large">
+    <header class="modal-head">
+      <h2 id="orderModalTitle">New Order</h2>
+      <button class="icon-btn" data-close-modal="orderModal" aria-label="Close">✕</button>
+    </header>
+    <form id="orderForm" class="modal-body">
+      <div class="grid two">
+        <label class="field">
+          <span>Customer name</span>
+          <input list="customerList" id="f_customer" autocomplete="off" required />
+          <datalist id="customerList"></datalist>
+        </label>
+        <label class="field">
+          <span>Pet</span>
+          <select id="f_pet">
+            <option value="dog">Dog</option>
+            <option value="cat">Cat</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid three">
+        <label class="field">
+          <span>Date</span>
+          <div class="date-input">
+            <input type="text" id="f_date" placeholder="1405/02/14" autocomplete="off" required />
+            <button type="button" class="cal-toggle" id="dateCalToggle" title="Toggle Jalali / Gregorian">J</button>
+          </div>
+          <small class="hint" id="dateHint"></small>
+        </label>
+        <label class="field">
+          <span>Time</span>
+          <input type="time" id="f_time" required />
+        </label>
+        <label class="field check">
+          <input type="checkbox" id="f_wholesale" />
+          <span>Wholesale / petshop order</span>
+        </label>
+      </div>
+
+      <div class="grid two">
+        <div class="field">
+          <span>Payment</span>
+          <div class="seg-toggle" id="f_paid">
+            <button type="button" data-val="1">Paid</button>
+            <button type="button" data-val="0">Unpaid</button>
+          </div>
+        </div>
+        <div class="field">
+          <span>Shipping</span>
+          <div class="seg-toggle" id="f_shipped">
+            <button type="button" data-val="1">Sent</button>
+            <button type="button" data-val="0">Not sent</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid two">
+        <label class="field">
+          <span>Phone 1</span>
+          <input type="text" id="f_phone1" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Phone 2 <em>(optional)</em></span>
+          <input type="text" id="f_phone2" autocomplete="off" />
+        </label>
+      </div>
+
+      <div class="grid three">
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="f_email" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Shipping price (Toman)</span>
+          <input type="number" id="f_shipping" min="0" step="1" value="0" />
+        </label>
+        <label class="field">
+          <span>Discount (Toman)</span>
+          <input type="number" id="f_discount" min="0" step="1" value="0" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Address</span>
+        <textarea id="f_address" rows="2"></textarea>
+      </label>
+
+      <label class="field">
+        <span>Loss (Toman) <em>(defects, refunds — deducted from profit, hidden from invoice)</em></span>
+        <input type="number" id="f_loss" min="0" step="1" value="0" />
+      </label>
+
+      <div class="products-section">
+        <div class="products-head">
+          <h3>Products</h3>
+          <button type="button" class="btn ghost" id="addProductLine">+ Add product</button>
+        </div>
+        <div class="products-table">
+          <div class="products-row head">
+            <div>Product</div>
+            <div>Qty</div>
+            <div>Cost / unit</div>
+            <div>Sell / unit</div>
+            <div>Profit</div>
+            <div></div>
+          </div>
+          <div id="productLines"></div>
+        </div>
+        <datalist id="productList"></datalist>
+        <div class="products-totals">
+          <div><span>Order profit</span><strong id="orderProfit">0</strong></div>
+          <div><span>Shipping</span><strong id="orderShipping">0</strong></div>
+          <div><span>Discount</span><strong id="orderDiscount">0</strong></div>
+          <div><span>Loss</span><strong id="orderLoss">0</strong></div>
+          <div><span>Customer pays</span><strong id="orderTotal">0</strong></div>
+        </div>
+      </div>
+
+      <footer class="modal-foot">
+        <button type="button" class="btn ghost" data-close-modal="orderModal">Cancel</button>
+        <button type="button" class="btn ghost hidden" id="invoiceOrderBtn">Print invoice</button>
+        <button type="submit" class="btn primary" id="saveOrderBtn">Save Order</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- Day-orders modal (calendar click) -->
+<div class="modal-backdrop hidden" id="dayModal">
+  <div class="modal">
+    <header class="modal-head">
+      <h2 id="dayModalTitle">Orders</h2>
+      <button class="icon-btn" data-close-modal="dayModal" aria-label="Close">✕</button>
+    </header>
+    <div class="modal-body" id="dayModalBody"></div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="modal-backdrop hidden" id="confirmModal">
+  <div class="modal small">
+    <header class="modal-head">
+      <h2 id="confirmTitle">Confirm</h2>
+      <button class="icon-btn" data-close-modal="confirmModal" aria-label="Close">✕</button>
+    </header>
+    <div class="modal-body"><p id="confirmText"></p></div>
+    <footer class="modal-foot">
+      <button class="btn ghost" data-close-modal="confirmModal">Cancel</button>
+      <button class="btn danger" id="confirmOk">Confirm</button>
+    </footer>
+  </div>
+</div>
+
+<!-- Customer edit modal -->
+<div class="modal-backdrop hidden" id="customerModal">
+  <div class="modal">
+    <header class="modal-head">
+      <h2 id="customerModalTitle">Edit Contact</h2>
+      <button class="icon-btn" data-close-modal="customerModal" aria-label="Close">✕</button>
+    </header>
+    <form id="customerForm" class="modal-body">
+      <label class="field">
+        <span>Name <em>(optional — a phone number is enough)</em></span>
+        <input type="text" id="c_name" autocomplete="off" />
+      </label>
+      <div class="grid two">
+        <label class="field">
+          <span>Phone 1</span>
+          <input type="text" id="c_phone1" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Phone 2 <em>(optional)</em></span>
+          <input type="text" id="c_phone2" autocomplete="off" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" id="c_email" autocomplete="off" />
+      </label>
+      <label class="field">
+        <span>Address</span>
+        <textarea id="c_address" rows="2"></textarea>
+      </label>
+
+      <div class="form-divider">Pet details</div>
+      <div class="grid two">
+        <label class="field">
+          <span>Pet name</span>
+          <input type="text" id="c_petName" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Species</span>
+          <select id="c_petSpecies">
+            <option value="">—</option>
+            <option value="dog">Dog</option>
+            <option value="cat">Cat</option>
+            <option value="other">Other</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid two">
+        <label class="field">
+          <span>Breed</span>
+          <input type="text" id="c_petBreed" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>Birthday <em>(optional)</em></span>
+          <input type="text" id="c_petBirthday" placeholder="1400/05/12 or 2021/08/03" autocomplete="off" />
+        </label>
+      </div>
+      <label class="field">
+        <span>Notes</span>
+        <textarea id="c_notes" rows="3"></textarea>
+      </label>
+
+      <footer class="modal-foot">
+        <button type="button" class="btn ghost" data-close-modal="customerModal">Cancel</button>
+        <button type="submit" class="btn primary" id="saveCustomerBtn">Save Customer</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- Expense add/edit modal -->
+<div class="modal-backdrop hidden" id="expenseModal">
+  <div class="modal small">
+    <header class="modal-head">
+      <h2 id="expenseModalTitle">Add Expense</h2>
+      <button class="icon-btn" data-close-modal="expenseModal" aria-label="Close">✕</button>
+    </header>
+    <form id="expenseForm" class="modal-body">
+      <div class="grid two">
+        <label class="field">
+          <span>Date</span>
+          <input type="text" id="x_date" placeholder="1405/02/14" autocomplete="off" required />
+        </label>
+        <label class="field">
+          <span>Category</span>
+          <select id="x_category"></select>
+        </label>
+      </div>
+      <label class="field">
+        <span>Payee / description</span>
+        <input type="text" id="x_name" autocomplete="off" required />
+      </label>
+      <label class="field">
+        <span>Amount</span>
+        <input type="number" id="x_amount" min="0" step="1" required />
+      </label>
+      <footer class="modal-foot">
+        <button type="button" class="btn ghost" data-close-modal="expenseModal">Cancel</button>
+        <button type="submit" class="btn primary" id="saveExpenseBtn">Save Expense</button>
+      </footer>
+    </form>
+  </div>
+</div>
+
+<!-- Import contacts modal -->
+<div class="modal-backdrop hidden" id="importContactsModal">
+  <div class="modal">
+    <header class="modal-head">
+      <h2>Import contacts</h2>
+      <button class="icon-btn" data-close-modal="importContactsModal" aria-label="Close">✕</button>
+    </header>
+    <div class="modal-body">
+      <p style="color:var(--color-text-muted);font-size:13px;margin:0">
+        Pick a text file or paste a list. Each contact = a name line, a phone line, and (optionally) an email line.
+        Numbers starting with <b>+98</b> are read as starting with <b>0</b>, and Persian digits become English.
+        Numbers you already have are skipped — existing contacts are never changed.
+      </p>
+      <input type="file" id="imp_file" accept=".txt,.csv,text/plain" />
+      <label class="field">
+        <span>Pasted list</span>
+        <textarea id="imp_text" rows="8" placeholder="نام&#10;+989123456789&#10;email@example.com&#10;…"></textarea>
+      </label>
+      <div id="imp_result" style="font-size:13px;color:var(--color-text-muted)"></div>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn ghost" data-close-modal="importContactsModal">Cancel</button>
+      <button class="btn" id="imp_preview" type="button">Preview</button>
+      <button class="btn primary" id="imp_run" type="button">Import</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="jalali.js"></script>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#17191c" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pawmed-192.png" />
+    <link rel="apple-touch-icon" href="/pawmed-192.png" />
+    <title>PawMed</title>
+    <script>
+      // Apply saved language/theme before React mounts, so RTL + Persian font
+      // and the dark/light ground paint without a flash.
+      try {
+        var l = localStorage.getItem('pawmed.lang');
+        if (l === 'fa') { document.documentElement.lang = 'fa'; document.documentElement.dir = 'rtl'; }
+        var th = localStorage.getItem('pawmed.theme');
+        if (th === 'vision' || th === 'light') document.documentElement.dataset.theme = th;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

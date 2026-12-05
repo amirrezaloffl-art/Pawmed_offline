@@ -1,0 +1,22 @@
+# Include only the source and build inputs used by the web image.
+**
+!Dockerfile
+!backend/
+!backend/*.py
+!backend/requirements-server.txt
+!backend/routers/
+!backend/routers/*.py
+!backend/scripts/
+!backend/scripts/clinics.py
+!frontend/
+!frontend/petshop-app/
+!frontend/petshop-app/**
+!frontend-react/
+!frontend-react/index.html
+!frontend-react/package.json
+!frontend-react/package-lock.json
+!frontend-react/vite.config.js
+!frontend-react/public/
+!frontend-react/public/**
+!frontend-react/src/
+!frontend-react/src/**

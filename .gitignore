@@ -1,0 +1,24 @@
+# Secrets & clinic data — never commit
+.env
+*.db
+*.db-journal
+*.sqlite*
+backend/backups/
+backups/
+backend/attachments/
+*.key
+*.pem
+
+# Build output & dependencies
+node_modules/
+frontend-react/dist/
+dist/
+build/
+releases/
+__pycache__/
+*.pyc
+
+# Local tooling & logs
+.claude/
+*.log
+*.err

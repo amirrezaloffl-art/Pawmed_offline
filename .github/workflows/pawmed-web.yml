@@ -1,0 +1,76 @@
+name: Build PawMed web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.dockerignore'
+      - '.github/workflows/pawmed-web.yml'
+      - 'Dockerfile'
+      - 'backend/**'
+      - 'frontend-react/**'
+      - 'frontend/petshop-app/**'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified image to GitHub Container Registry
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build full PawMed
+        run: docker build --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" -t pawmed-web:ci .
+      - name: Smoke-test the app and its API
+        run: |
+          docker run -d --name pawmed-smoke --env SECRET_KEY="$(openssl rand -hex 32)" -p 127.0.0.1:8000:8000 pawmed-web:ci
+          base=http://127.0.0.1:8000
+          curl --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 -fsS "$base/api/health" | jq -e '.mode == "cloud"'
+          curl -fsS "$base/app.webmanifest" | jq -e '.name == "PawMed" and .display == "standalone"'
+          for route in / /departments/laboratory /billing /reports /inventory /settings; do
+            curl -fsS "$base$route" | grep -q '<title>PawMed</title>'
+          done
+          docker exec pawmed-smoke python scripts/clinics.py create smoke "Smoke Clinic" smoke-admin "CI-only-veterinary-test"
+          curl -fsS -H 'X-Clinic: smoke' -H 'Content-Type: application/json' \
+            --data '{"username":"smoke-admin","password":"CI-only-veterinary-test"}' "$base/api/auth/login" | jq -e 'has("token")'
+      - name: Show test server logs on failure
+        if: failure()
+        run: docker logs pawmed-smoke
+      - name: Save tested image for publishing
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        run: docker save pawmed-web:ci | gzip > pawmed-web.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        with:
+          name: pawmed-web-image
+          path: pawmed-web.tar.gz
+          retention-days: 1
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pawmed-web-image
+      - name: Publish the tested image
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          registry_image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker load -i pawmed-web.tar.gz
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag pawmed-web:ci "$registry_image:sha-$GITHUB_SHA"
+          docker push "$registry_image:sha-$GITHUB_SHA"
+          printf 'Image: `%s:sha-%s`\n' "$registry_image" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
