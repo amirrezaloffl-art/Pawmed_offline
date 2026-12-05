@@ -1,0 +1,19 @@
+{
+  "name": "PawMed GitHub Preview",
+  "build": {
+    "dockerfile": "../Dockerfile",
+    "context": ".."
+  },
+  "overrideCommand": true,
+  "containerUser": "root",
+  "remoteUser": "root",
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "PawMed preview",
+      "onAutoForward": "notify",
+      "requireLocalPort": true
+    }
+  },
+  "postStartCommand": "python .devcontainer/start_preview.py"
+}
